@@ -1,0 +1,1515 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F8F5EE">
+<meta name="robots" content="noindex, nofollow">
+<title>책으로 만나, 사람으로 남다</title>
+<style>
+/*
+  책으로 만나, 사람으로 남다 — 소확행 독서모임 디지털 사진첩 (인쇄본 v16 · 73쪽)
+  미니앱 v5: 하단 한 줄 슬림 바(전체·목차·‹ 슬라이더 ›·확대) · 제목/쪽수는 바 위 pill
+             · 책장 넘김 rAF 트윈(400ms · cubic-bezier(.22,.9,.3,1)) · 종이 넘김 소리·🔊 버튼 제거
+
+  이 화면이 무엇일 수 있는지 셋:
+    1) 인쇄본과 같은 종이로 만든 양장 사진첩 — 아이보리 미색지 #F8F5EE, 세이지 리본 #5F6F61, 테라코타 잉크 #A46F55
+    2) 도서관 서가의 색인 카드함 — 크라프트색 카드에 번호표를 꽂아 둔 함
+    3) 어둠 속의 빛나는 스크린 액자 — 검은 바탕에 사진 한 장이 떠 있는 화면
+  고른 것: 1) 양장 사진첩. 인쇄본 v12와 같은 종이·색을 그대로 쓰고(아이보리 바탕, 베이지 카드, 세이지·테라코타 잉크),
+    쪽 이미지는 실로 꿰맨 책등처럼 가운데에 그림자가 진다(두 쪽 펼침). 탭은 좁은 화면에서 아래 책갈피로,
+    넓은 화면에서는 위쪽 메뉴로 놓인다. 크게 보기는 불을 끈 듯 짙은 갈색(#1E1B17) 바탕에 쪽을 띄운다.
+*/
+
+:root{
+  --ivory:#F8F5EE;
+  --paper:#FCFAF5;
+  --beige:#EFE9DD;
+  --beige-d:#DDD2BE;
+  --rail:#D8CCB8;
+  --sage:#5F6F61;
+  --sage-deep:#4A5D4E;
+  --sage-l:#8C988A;
+  --terra:#A46F55;
+  --terra-deep:#86533A;
+  --ink:#2A2723;
+  --muted:#6A6358;
+  --line:rgba(42,39,35,.10);
+  --font-display:"Hahmlet","Nanum Myeongjo",Georgia,"Times New Roman",serif;
+  --font-read:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --topH:54px;
+  --barH:58px;    /* 하단 한 줄 슬림 바 */
+  --pillH:30px;   /* 바 위 제목·쪽수 pill 한 줄 */
+  --wrap:860px;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--font-read);
+  color:var(--ink);
+  background-color:var(--ivory);
+  background-image:
+    radial-gradient(900px 420px at 106% -8%, rgba(164,111,85,.07), transparent 62%),
+    radial-gradient(900px 460px at -12% 6%, rgba(95,111,97,.07), transparent 60%);
+  background-attachment:fixed;
+  min-height:100vh;
+  min-height:100dvh;
+  line-height:1.5;
+  -webkit-tap-highlight-color:transparent;
+}
+body.lock{overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none;padding:0}
+img{display:block}
+:focus-visible{outline:2.5px solid var(--terra);outline-offset:2px;border-radius:8px}
+
+/* ---------- 상단 바 ---------- */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  padding-top:env(safe-area-inset-top);
+  background:rgba(248,245,238,.96);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{
+  height:var(--topH);max-width:1200px;margin:0 auto;padding:0 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand-mark{flex:none;width:26px;height:26px;color:var(--sage-deep)}
+.brand-text{display:flex;flex-direction:column;min-width:0}
+.brand-text strong{
+  font-family:var(--font-display);font-weight:700;font-size:16px;line-height:1.2;
+  letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.brand-text span{font-size:11px;color:var(--muted);white-space:nowrap;letter-spacing:.02em}
+
+/* ---------- 보기 패널 (전체 책 / 목차) ---------- */
+main{display:block;padding-bottom:0}
+.panel{display:none}
+.panel.on{display:block}
+#panel-toc{padding-bottom:calc(var(--barH) + env(safe-area-inset-bottom) + 18px)}
+
+/* 상단 바 오른쪽 — 몰입 보기 버튼 (작게) */
+.top-imm{
+  flex:none;width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;color:var(--sage-deep);
+  transition:background .15s ease,transform .12s ease;
+}
+.top-imm svg{width:20px;height:20px}
+.top-imm:active{background:var(--beige);transform:scale(.94)}
+
+/* ---------- 전체 책 보기 (하단 한 줄 바 말고는 화면 가득) ---------- */
+.viewer{
+  max-width:1240px;margin:0 auto;padding:6px 4px 0;
+  --bookH:max(220px, calc(100vh - var(--topH) - var(--barH) - var(--pillH) - 14px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+  --bookH:max(220px, calc(100dvh - var(--topH) - var(--barH) - var(--pillH) - 14px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
+}
+.stage{
+  position:relative;display:flex;justify-content:center;align-items:center;
+  height:var(--bookH);touch-action:pan-y;
+  -webkit-user-select:none;user-select:none;
+}
+.book{
+  display:block;max-width:100%;position:relative;
+  perspective:2600px;perspective-origin:50% 50%;
+  cursor:zoom-in;
+}
+.book.single{perspective-origin:0% 50%}
+.base{
+  position:relative;display:flex;justify-content:center;align-items:flex-start;
+  max-width:100%;
+  transition:transform .18s ease;
+}
+.leaf{margin:0;flex:none;display:flex;justify-content:center;max-width:100%}
+.leaf img{
+  display:block;max-width:100%;max-height:var(--bookH);width:auto;height:auto;
+  border-radius:3px;background:var(--ivory);
+  box-shadow:0 10px 20px rgba(42,39,35,.16);
+  pointer-events:none;-webkit-user-drag:none;
+}
+.book.spread .leaf{flex:0 1 auto;min-width:0}
+.crease{
+  display:none;position:absolute;left:50%;top:0;bottom:0;width:30px;transform:translateX(-50%);
+  background:linear-gradient(90deg, rgba(42,39,35,0) 0%, rgba(42,39,35,.10) 42%, rgba(42,39,35,.20) 50%, rgba(42,39,35,.10) 58%, rgba(42,39,35,0) 100%);
+  pointer-events:none;border-radius:2px;
+}
+.book.spread .crease{display:block}
+
+/* 책장 넘김 — 손가락을 따라 회전하는 종이 한 장 (transform/opacity만 바뀐다 · JS rAF와 같은 곡선) */
+.flip{
+  display:none;position:absolute;top:0;left:0;width:100%;height:100%;
+  transform-origin:0 50%;transform-style:preserve-3d;
+  will-change:transform;pointer-events:none;
+  transform:rotateY(0deg);
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;
+}
+.flip.on{display:block}
+.face{
+  position:absolute;inset:0;overflow:hidden;border-radius:3px;background:var(--ivory);
+  -webkit-backface-visibility:hidden;backface-visibility:hidden;
+  box-shadow:0 10px 26px rgba(42,39,35,.30);
+}
+.face img{width:100%;height:100%;object-fit:fill;display:block;-webkit-user-drag:none}
+.face.back{transform:rotateY(180deg);background:linear-gradient(160deg,#F6F1E6 0%,#EDE6D6 100%)}
+.face .shade{position:absolute;inset:0;opacity:0;pointer-events:none;will-change:opacity}
+.face.front .shade{background:linear-gradient(90deg, rgba(28,20,12,.62) 0%, rgba(28,20,12,.22) 24%, rgba(28,20,12,.05) 48%, rgba(28,20,12,0) 66%)}
+.face.back .shade{background:linear-gradient(270deg, rgba(28,20,12,.62) 0%, rgba(28,20,12,.22) 24%, rgba(28,20,12,.05) 48%, rgba(28,20,12,0) 66%)}
+.cast{
+  position:absolute;top:0;bottom:0;left:0;width:26%;opacity:0;pointer-events:none;
+  background:linear-gradient(90deg, rgba(24,17,10,.55) 0%, rgba(24,17,10,.20) 42%, rgba(24,17,10,0) 100%);
+  will-change:transform,opacity;transform:translateX(0);
+}
+.cast.l{background:linear-gradient(270deg, rgba(24,17,10,.55) 0%, rgba(24,17,10,.20) 42%, rgba(24,17,10,0) 100%)}
+
+/* 먼 쪽으로 건너뛸 때의 잔잔한 페이드 */
+@keyframes flipNext{from{opacity:.4;transform:translateX(12px)}to{opacity:1;transform:none}}
+@keyframes flipPrev{from{opacity:.4;transform:translateX(-12px)}to{opacity:1;transform:none}}
+.base.flip-next{animation:flipNext .32s cubic-bezier(.22,.9,.3,1) both}
+.base.flip-prev{animation:flipPrev .32s cubic-bezier(.22,.9,.3,1) both}
+@media (prefers-reduced-motion:reduce){
+  .base.flip-next,.base.flip-prev{animation:none}
+}
+
+.arrow{
+  position:absolute;top:50%;transform:translateY(-50%);z-index:3;
+  width:44px;height:44px;border-radius:50%;
+  border:1px solid var(--line);background:rgba(252,250,245,.94);
+  color:var(--sage-deep);display:none;place-items:center;
+  box-shadow:0 4px 14px rgba(42,39,35,.16);
+  transition:transform .15s ease, background .2s ease;
+}
+.arrow svg{width:22px;height:22px}
+.arrow.prev{left:4px}
+.arrow.next{right:4px}
+.arrow:active{transform:translateY(-50%) scale(.94);background:var(--beige)}
+.arrow[disabled]{opacity:.3;pointer-events:none}
+
+/* ---------- 쪽 번호·제목 pill (바 바로 위 한 줄) ---------- */
+.pageline{height:var(--pillH);display:flex;align-items:center;justify-content:center;padding:0 10px;min-width:0}
+.pagepill{
+  display:inline-flex;align-items:baseline;gap:4px;max-width:100%;min-width:0;
+  padding:4px 13px 5px;border-radius:999px;
+  background:rgba(42,39,35,.66);color:#F8F5EE;
+  font-size:12px;line-height:1.25;letter-spacing:.01em;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  box-shadow:0 2px 8px rgba(42,39,35,.14);
+}
+.pagepill b{flex:none;font-family:var(--font-display);font-weight:700;font-size:13px}
+.pagepill .pp-tot{flex:none;opacity:.72}
+.pagepill .pp-sep{flex:none;opacity:.45;margin:0 3px}
+.pagepill .pp-t{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.94}
+
+/* ---------- 하단 한 줄 슬림 바 [전체][목차] ‹ ────슬라이더──── › 확대 ---------- */
+.bar{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:rgba(248,245,238,.97);
+  border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  box-shadow:0 -4px 16px rgba(42,39,35,.06);
+}
+.bar-in{
+  height:var(--barH);max-width:1040px;margin:0 auto;padding:0 5px;
+  display:flex;align-items:center;gap:2px;
+}
+.btab,.bnav,.btool{
+  flex:none;height:46px;display:flex;align-items:center;justify-content:center;
+  color:var(--muted);border-radius:12px;
+  transition:background .15s ease,color .15s ease,transform .12s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.btab{width:46px;flex-direction:column;gap:1px;font-size:10.5px;font-weight:600;letter-spacing:0;line-height:1.1}
+.btab svg{width:19px;height:19px}
+.btab:active,.bnav:active,.btool:active{transform:scale(.94)}
+.btab[aria-pressed="true"]{background:var(--beige);color:var(--sage-deep);font-weight:700}
+.bnav{
+  width:44px;border-radius:50%;
+  border:1.5px solid rgba(74,93,78,.40);background:var(--ivory);color:var(--sage-deep);
+}
+.bnav svg{width:20px;height:20px}
+.bnav:active{background:var(--beige-d)}
+.bnav[disabled]{opacity:.32;pointer-events:none}
+.bslider{flex:1;min-width:0;height:44px;display:flex;align-items:center}
+.slider{
+  -webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;
+  height:44px;margin:0;background:transparent;--pct:0%;
+}
+.slider::-webkit-slider-runnable-track{
+  height:6px;border-radius:3px;
+  background:linear-gradient(to right, var(--sage) 0%, var(--sage) var(--pct), var(--beige-d) var(--pct), var(--beige-d) 100%);
+}
+.slider::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:24px;height:24px;margin-top:-9px;border-radius:50%;
+  background:var(--ivory);border:2.5px solid var(--sage-deep);
+  box-shadow:0 2px 6px rgba(42,39,35,.28);
+}
+.slider::-moz-range-track{height:6px;border-radius:3px;background:var(--beige-d)}
+.slider::-moz-range-progress{height:6px;border-radius:3px;background:var(--sage)}
+.slider::-moz-range-thumb{
+  width:22px;height:22px;border-radius:50%;
+  background:var(--ivory);border:2.5px solid var(--sage-deep);
+  box-shadow:0 2px 6px rgba(42,39,35,.28);
+}
+.btool{width:44px;color:var(--sage-deep)}
+.btool svg{width:21px;height:21px;flex:none}
+.btool[aria-pressed="false"]{color:var(--muted)}
+.btool .tl{display:none}
+.tool-spread{display:none}
+
+/* ---------- 몰입 보기 ---------- */
+body.immersive .topbar,body.immersive .bar,body.immersive .pageline{display:none}
+body.immersive main{padding-bottom:0}
+body.immersive .viewer{padding:0;--bookH:max(220px, calc(100vh - 8px));--bookH:max(220px, calc(100dvh - 8px))}
+body.immersive .stage{height:var(--bookH)}
+#immExit{
+  display:none;position:fixed;z-index:70;
+  top:calc(env(safe-area-inset-top) + 10px);right:10px;
+  height:44px;padding:0 14px;border-radius:999px;
+  background:rgba(42,39,35,.72);color:#F8F5EE;font-size:13px;font-weight:600;
+  align-items:center;gap:6px;
+  box-shadow:0 4px 14px rgba(0,0,0,.25);
+}
+#immExit svg{width:18px;height:18px}
+body.immersive #immExit{display:inline-flex}
+.imm-pill{
+  display:none;position:fixed;z-index:70;left:50%;transform:translateX(-50%);
+  bottom:calc(env(safe-area-inset-bottom) + 12px);
+  padding:6px 14px;border-radius:999px;background:rgba(42,39,35,.58);color:#F8F5EE;
+  font-family:var(--font-display);font-size:13px;font-weight:700;letter-spacing:.02em;
+  pointer-events:none;white-space:nowrap;
+}
+body.immersive .imm-pill{display:block}
+
+/* ---------- 섹션 머리 ---------- */
+.wrap{max-width:var(--wrap);margin:0 auto;padding:0 14px}
+.sec-head{padding:20px 2px 8px}
+.kicker{font-size:11.5px;font-weight:700;letter-spacing:.16em;color:var(--terra-deep);margin:0 0 6px}
+.sec-title{font-family:var(--font-display);font-weight:700;font-size:30px;line-height:1.2;letter-spacing:-.01em;margin:0 0 8px}
+.sec-desc{font-size:14.5px;color:var(--muted);margin:0;line-height:1.6}
+
+/* ---------- 목차·탐색 ---------- */
+.toc-group{margin-top:22px}
+.toc-ghead{display:flex;align-items:baseline;gap:10px;padding:0 4px 8px;border-bottom:1px solid var(--line)}
+.toc-ghead .part{font-size:11.5px;font-weight:700;letter-spacing:.14em;color:var(--terra-deep);flex:none}
+.toc-ghead h2{font-family:var(--font-display);font-weight:700;font-size:22px;line-height:1.25;margin:0;flex:1;min-width:0}
+.toc-ghead .rng{font-size:12px;color:var(--muted);flex:none;white-space:nowrap}
+.toc-list{list-style:none;margin:8px 0 0;padding:6px;background:var(--beige);border-radius:18px;display:flex;flex-direction:column;gap:2px}
+.toc-list > li{list-style:none}
+.toc-item{
+  display:flex;align-items:center;gap:12px;width:100%;
+  padding:7px 8px;border-radius:12px;text-align:left;min-height:60px;
+  transition:background .15s ease;
+}
+.toc-item:hover{background:rgba(248,245,238,.75)}
+.toc-item:active{background:var(--ivory)}
+.toc-item img{width:44px;height:60px;object-fit:cover;border-radius:5px;flex:none;background:var(--beige-d);box-shadow:0 2px 6px rgba(42,39,35,.2)}
+.ti-no{flex:none;width:48px;font-family:var(--font-display);font-size:14.5px;font-weight:700;color:var(--terra-deep);text-align:right;letter-spacing:.01em;white-space:nowrap}
+.ti-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.ti-body b{font-size:15.5px;font-weight:600;line-height:1.35;color:var(--ink)}
+.ti-body small{font-size:12.5px;color:var(--muted);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ti-go{flex:none;width:20px;height:20px;color:var(--sage)}
+.sub-list{list-style:none;margin:0 0 4px;padding:0 0 0 8px;display:flex;flex-direction:column;gap:1px}
+.sub-item{
+  display:flex;align-items:center;gap:4px;width:100%;min-height:44px;
+  padding:4px 8px 4px 6px;border-radius:10px;text-align:left;
+  transition:background .15s ease;
+}
+.sub-item:hover{background:rgba(248,245,238,.75)}
+.sub-item .s-dot{width:5px;height:5px;border-radius:50%;background:var(--sage-l);flex:none;margin:0 10px 0 14px}
+.sub-item .s-no{font-family:var(--font-display);font-size:13px;font-weight:700;color:var(--terra-deep);width:26px;text-align:right;flex:none}
+.sub-item .s-t{font-size:14px;color:var(--ink);flex:1;min-width:0;line-height:1.35;padding-left:8px}
+
+/* ---------- 크게 보기 ---------- */
+.zoom{position:fixed;inset:0;z-index:100;background:#1E1B17;color:#F8F5EE;display:flex;flex-direction:column}
+.zoom-bar{
+  display:flex;align-items:center;gap:8px;
+  padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;
+  border-bottom:1px solid rgba(248,245,238,.12);
+}
+.zoom-cap{flex:1;min-width:0;font-family:var(--font-display);font-size:14px;color:#E9E2D2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.zbtn{
+  flex:none;min-width:44px;height:44px;padding:0 11px;border-radius:12px;
+  border:1px solid rgba(248,245,238,.25);background:rgba(248,245,238,.06);color:#F8F5EE;
+  font-size:15px;font-weight:600;
+}
+.zbtn:active{background:rgba(248,245,238,.18)}
+#zClose{background:#F8F5EE;color:#2A2723;border-color:#F8F5EE;padding:0 14px}
+.zoom-view{
+  flex:1;position:relative;overflow:hidden;touch-action:none;
+  display:flex;align-items:center;justify-content:center;cursor:grab;
+}
+.zoom-canvas{
+  display:flex;align-items:center;justify-content:center;
+  width:100%;height:100%;transform-origin:0 0;will-change:transform;
+}
+.zoom-canvas img{
+  max-width:100%;max-height:100%;width:auto;height:auto;border-radius:2px;background:#F8F5EE;
+  pointer-events:none;-webkit-user-drag:none;user-select:none;
+}
+.zoom-canvas.two img{max-width:50%}
+.zoom-hint{text-align:center;font-size:12px;color:rgba(248,245,238,.66);padding:8px 12px calc(env(safe-area-inset-bottom) + 10px);margin:0}
+
+/* ---------- 넓은 화면 ---------- */
+@media (min-width:760px){
+  .arrow{display:grid}
+  .bar-in{gap:6px;padding:0 12px}
+  .btab{width:auto;flex-direction:row;gap:6px;padding:0 14px;font-size:13px;height:40px;border-radius:999px}
+  .btab svg{width:18px;height:18px}
+  .btool{
+    width:auto;padding:0 13px;gap:6px;border-radius:999px;
+    border:1px solid rgba(95,111,97,.32);background:var(--ivory);
+    font-size:13px;font-weight:600;
+  }
+  .btool .tl{display:inline}
+  .tool-spread{display:inline-flex}
+}
+@media (min-width:900px){
+  .topbar-in{padding:0 20px}
+  .viewer{padding:8px 10px 0}
+  .sec-head{padding-top:28px}
+  .sec-title{font-size:36px}
+  .sec-desc{font-size:15.5px}
+  .toc-item img{width:52px;height:70px}
+  .toc-item{min-height:70px;padding:9px 10px}
+  .ti-no{font-size:15.5px;width:54px}
+  .ti-body b{font-size:17px}
+  .ti-body small{font-size:13.5px}
+  .sub-item .s-t{font-size:15px}
+  .sub-item .s-no{font-size:14px}
+  .brand-text strong{font-size:17px}
+  .pagepill{font-size:12.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .base.flip-next,.base.flip-prev{animation:none}
+  *{transition:none !important}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 6.4C10 5 7.3 4.4 4 4.7v13c3.3-.2 6 .3 8 1.7 2-1.4 4.7-1.9 8-1.7v-13c-3.3-.3-6 .3-8 1.7z"/>
+        <path d="M12 6.4v13"/>
+      </svg>
+      <div class="brand-text">
+        <strong>책으로 만나, 사람으로 남다</strong>
+        <span>소확행 독서모임 · 2021–2026</span>
+      </div>
+    </div>
+    <button type="button" class="top-imm" id="btnImmersive" aria-label="몰입 보기" title="몰입 보기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v3.4a1.6 1.6 0 0 1-1.6 1.6H4M20 9h-3.4A1.6 1.6 0 0 1 15 7.4V4M15 20v-3.4a1.6 1.6 0 0 1 1.6-1.6H20M4 15h3.4A1.6 1.6 0 0 1 9 16.6V20"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <!-- 전체 책 보기 -->
+  <section class="panel on" id="panel-book" role="region" aria-label="전체 책 보기" tabindex="-1">
+    <div class="viewer">
+      <div class="stage" id="stage">
+        <button type="button" class="arrow prev" id="btnPrev" aria-label="이전 쪽">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <div class="book single" id="book" title="양끝을 누르면 넘기기 · 가운데를 누르면 크게 보기">
+          <div class="base" id="base">
+            <figure class="leaf" id="leafA"><img id="imgA" alt="" draggable="false"></figure>
+            <figure class="leaf" id="leafB" hidden><img id="imgB" alt="" draggable="false"></figure>
+            <div class="crease" aria-hidden="true"></div>
+            <div class="cast" id="cast" aria-hidden="true"></div>
+          </div>
+          <div class="flip" id="flip" aria-hidden="true">
+            <div class="face front" id="faceFront"><img id="imgFlipF" alt="" draggable="false"><span class="shade" id="shadeF"></span></div>
+            <div class="face back" id="faceBack"><img id="imgFlipB" alt="" draggable="false" hidden><span class="shade" id="shadeB"></span></div>
+          </div>
+        </div>
+        <button type="button" class="arrow next" id="btnNext" aria-label="다음 쪽">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <div class="pageline">
+        <div class="pagepill" id="pagePill">
+          <b id="pillNo">앞표지</b><span class="pp-tot">/ 73</span><span class="pp-sep" aria-hidden="true">·</span><span class="pp-t" id="pillTitle">책으로 만나, 사람으로 남다</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 목차·탐색 -->
+  <section class="panel" id="panel-toc" role="region" aria-label="목차" tabindex="-1">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="kicker">Contents</p>
+        <h1 class="sec-title">목차로 찾아보기</h1>
+        <p class="sec-desc">쪽을 누르면 사진첩의 그 자리로 바로 넘어갑니다. 앞표지와 뒷표지를 더한 73쪽 — 본문 71쪽.</p>
+      </header>
+      <div id="tocGroups"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 하단 한 줄 슬림 바 -->
+<nav class="bar" id="bar" aria-label="사진첩 조작">
+  <div class="bar-in">
+    <button type="button" class="btab" id="tab-book" data-view="book" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.4C10 5 7.3 4.4 4 4.7v13c3.3-.2 6 .3 8 1.7 2-1.4 4.7-1.9 8-1.7v-13c-3.3-.3-6 .3-8 1.7z"/><path d="M12 6.4v13"/></svg>
+      <span>전체</span>
+    </button>
+    <button type="button" class="btab" id="tab-toc" data-view="toc" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11"/><circle cx="4.6" cy="6.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.6" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.6" cy="17.5" r="1.1" fill="currentColor" stroke="none"/></svg>
+      <span>목차</span>
+    </button>
+    <button type="button" class="bnav" id="btnPrev2" aria-label="이전 쪽">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="bslider">
+      <input class="slider" id="jump" type="range" min="0" max="72" step="1" value="0" aria-label="쪽번호로 이동">
+    </div>
+    <button type="button" class="bnav" id="btnNext2" aria-label="다음 쪽">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+    <button type="button" class="btool" id="btnZoom" aria-label="크게 보기" title="크게 보기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.6-4.6M11 8.4v5.2M8.4 11h5.2"/></svg>
+      <span class="tl">크게 보기</span>
+    </button>
+    <button type="button" class="btool tool-spread" id="btnSpread" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6.8v14H4zM13.2 5H20v14h-6.8z"/></svg>
+      <span class="tl">두 쪽 펼침</span>
+    </button>
+  </div>
+</nav>
+
+<!-- 몰입 보기 빠져나가기 -->
+<button type="button" id="immExit" aria-label="몰입 보기 끝내기">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v3.4a1.6 1.6 0 0 1-1.6 1.6H4M20 9h-3.4A1.6 1.6 0 0 1 15 7.4V4M15 20v-3.4a1.6 1.6 0 0 1 1.6-1.6H20M4 15h3.4A1.6 1.6 0 0 1 9 16.6V20"/></svg>
+  <span>몰입 끝내기</span>
+</button>
+<div class="imm-pill" id="immPill" aria-hidden="true">0 / 73</div>
+
+<!-- 크게 보기 -->
+<div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="쪽 크게 보기">
+  <div class="zoom-bar">
+    <span class="zoom-cap" id="zoomCap"></span>
+    <button type="button" class="zbtn" id="zOut" aria-label="축소">−</button>
+    <button type="button" class="zbtn" id="zReset" aria-label="화면에 맞추기">맞춤</button>
+    <button type="button" class="zbtn" id="zIn" aria-label="확대">+</button>
+    <button type="button" class="zbtn" id="zClose">닫기</button>
+  </div>
+  <div class="zoom-view" id="zoomView">
+    <div class="zoom-canvas" id="zoomCanvas">
+      <img id="zImgA" alt="" draggable="false">
+      <img id="zImgB" alt="" draggable="false" hidden>
+    </div>
+  </div>
+  <p class="zoom-hint">두 손가락으로 벌리거나 두 번 탭해서 크게 볼 수 있어요</p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var TOTAL = 73;
+  var PAGES = [];
+  for (var i = 0; i < TOTAL; i++) PAGES.push('pages/page_' + (i < 10 ? '0' + i : i) + '.jpg');
+
+  /* 쪽마다의 갈래(k)와 제목(t) — 인쇄본 v16(73쪽)의 머리글·부제 그대로 */
+  var META = [
+    {k:'표지', t:'앞표지 — 책으로 만나, 사람으로 남다'},
+    {k:'PART 1 · 표지와 프롤로그', t:'속표지'},
+    {k:'PART 1 · 표지와 프롤로그', t:'여는 글 — 같은 책을 덮고, 각자의 이야기로 열었던 시간들'},
+    {k:'PART 1 · 표지와 프롤로그', t:'프롤로그'},
+    {k:'PART 1 · 표지와 프롤로그', t:'목차'},
+    {k:'PART 1 · 표지와 프롤로그', t:'2019–2026 타임라인 ① — 사진으로 남은 계절의 자리들'},
+    {k:'PART 1 · 표지와 프롤로그', t:'2019–2026 타임라인 ②'},
+    {k:'PART 2 · 연도별 독서모임 기록', t:'2021 — 처음 쌓이기 시작한 여름의 기록'},
+    {k:'PART 2 · 2021', t:'2021.07.16 (금) · 북적북적 북카페'},
+    {k:'PART 2 · 2021', t:'2021.08.14 (토) · 해가마을'},
+    {k:'PART 2 · 연도별 독서모임 기록', t:'2022 — 서천 꽃메4281, 그리고 수북로 1945'},
+    {k:'PART 2 · 2022', t:'2022.07.17 서천 꽃메4281 · 2022.09.25 부여 수북로 1945'},
+    {k:'PART 2 · 연도별 독서모임 기록', t:'2023 — 함께 걷고, 타고, 웃었던 계절'},
+    {k:'PART 2 · 2023', t:'2023.01.08 (일) · 군산 브런치카페 음미당 — 벽난로 앞의 겨울 모임'},
+    {k:'PART 2 · 2023', t:'2023.01.08 (일) · 군산 브런치카페 음미당 — 같은 테이블, 각자의 표정'},
+    {k:'PART 2 · 2023', t:'2023.03.13 (월) · 인천 송도 센트럴파크 — 물 위로 펼쳐진 봄날의 스카이라인'},
+    {k:'PART 2 · 2023', t:'2023.03.13 (월) · 인천 송도 — 한옥에서 노을까지, 길었던 하루'},
+    {k:'PART 2 · 2023', t:'2023.04.15 (토) · 장항송림산림욕장'},
+    {k:'PART 2 · 2023', t:'2023.10.06 (금) · 서천 선도리'},
+    {k:'PART 2 · 2023', t:'2023.12.02 (토) · 광주 양림동'},
+    {k:'PART 2 · 연도별 독서모임 기록', t:'2024 — 책상 위 계절, 서점과 눈송이 사이'},
+    {k:'PART 2 · 2024', t:'2024.06.08 (토) · 서천 한산 북적북적 북카페 ①'},
+    {k:'PART 2 · 2024', t:'2024.06.08 (토) · 서천 한산 북적북적 북카페 ②'},
+    {k:'PART 2 · 2024', t:'2024.10.13 (일) · 보령조개구이 · 미옥서점 ①'},
+    {k:'PART 2 · 2024', t:'2024.10.13 (일) · 보령조개구이 · 미옥서점 ②'},
+    {k:'PART 2 · 2024', t:'2024.12.21 (토) · 공주 마암길 희스밀 ①'},
+    {k:'PART 2 · 2024', t:'2024.12.21 (토) · 공주 마암길 희스밀 ②'},
+    {k:'PART 2 · 연도별 독서모임 기록', t:'2025 — 초록의 길 위, 네 컷으로 남긴 웃음'},
+    {k:'PART 2 · 2025', t:'2025.03.08 (토) · 대전'},
+    {k:'PART 2 · 연도별 독서모임 기록', t:'2026 — 수선화와 초여름, 그리고 연말의 책'},
+    {k:'PART 2 · 2026', t:'2026.04.04 (토) · 예산 추사고택 · 예당호'},
+    {k:'PART 2 · 2026', t:'2026.06.06 (토) · 공주 원도심'},
+    {k:'PART 2 · 2026', t:'2026.07.25 (토) · 온라인 · Zoom'},
+    {k:'PART 2 · 2026', t:'2026.08.22 (토) · 서천 사런책방'},
+    {k:'PART 2 · 2026', t:'2026.11.08 (일) · 강경 근대마을'},
+    {k:'PART 2 · 2026', t:'2026.12.18 (금) · 서천 브런치 카페 다락'},
+    {k:'PART 3 · 함께 읽었던 책', t:'함께 읽었던 책'},
+    {k:'PART 3 · 함께 읽었던 책', t:'2021–2023 연도별 도서 목록'},
+    {k:'PART 3 · 함께 읽었던 책', t:'2024–2026 연도별 도서 목록'},
+    {k:'PART 3 · 함께 나눈 문장들', t:'함께 나눈 문장들 · 01 — 샤이 · 추사 김정희 · 급류'},
+    {k:'PART 3 · 함께 나눈 문장들', t:'함께 나눈 문장들 · 02 — 시간의 감촉'},
+    {k:'PART 3 · 함께 나눈 문장들', t:'함께 나눈 문장들 · 03 — 결혼·여름 · 트렌드 코리아 2027'},
+    {k:'PART 3 · 우리의 서가', t:'우리의 서가 — 오프닝'},
+    {k:'PART 3 · 우리의 서가', t:'01 곽순희 회장 — 리스본행 야간열차'},
+    {k:'PART 3 · 우리의 서가', t:'02 권기자 — 나는 왜 너가 아니고 나인가'},
+    {k:'PART 3 · 우리의 서가', t:'03 김효영 — 날씨가 좋으면 찾아가겠어요'},
+    {k:'PART 3 · 우리의 서가', t:'04 오은희 — 나는 나로 살기로 했다'},
+    {k:'PART 3 · 우리의 서가', t:'05 엄선영 총무 — 나를 돌보지 않는 나에게'},
+    {k:'PART 3 · 우리의 서가', t:'06 조민경 — 나나 올리브에게'},
+    {k:'PART 4 · 특별한 모임과 추억', t:'특별한 모임과 추억'},
+    {k:'PART 4 · 특별한 모임 ①', t:'빛과 전시의 기록 — 2023.12.02 (토) · 광주 양림동'},
+    {k:'PART 4 · 특별한 모임 ②', t:'눈 내리던 하루 — 2024.12.21 (토) · 공주 마암길 희스밀'},
+    {k:'PART 4 · 특별한 모임 ③', t:'네 컷의 기록 — 포토부스'},
+    {k:'PART 4 · 특별한 모임 ④', t:'사계절의 풍경 — 꽃과 물과 노을'},
+    {k:'PART 4 · 특별한 모임 ⑤', t:'전시와 골목 — 강경 근대마을 · 공주 원도심'},
+    {k:'PART 4 · 특별한 모임 ⑥', t:'장소와 소품의 작은 조각들'},
+    {k:'PART 5 · 회원들의 자연스러운 모습', t:'회원들의 자연스러운 모습'},
+    {k:'PART 5 · 회원들의 순간 ①', t:'이야기가 흐르던 자리 — 테이블 대화'},
+    {k:'PART 5 · 회원들의 순간 ②', t:'나란히 걷던 뒷모습들'},
+    {k:'PART 5 · 회원들의 순간 ③', t:'책을 펼친 순간들'},
+    {k:'PART 5 · 회원들의 순간 ④', t:'계절 속 개인 스냅 ①'},
+    {k:'PART 5 · 회원들의 순간 ⑤', t:'계절 속 개인 스냅 ②'},
+    {k:'PART 5 · 회원들의 순간 ⑥', t:'계절 속 개인 스냅 ③'},
+    {k:'PART 5 · 회원들의 순간 ⑦', t:'계절 속 개인 스냅 ④'},
+    {k:'PART 5 · 회원들의 순간 ⑧', t:'웃음 터진 클로즈업 & 손하트'},
+    {k:'PART 5 · 회원들의 순간 ⑨', t:'AI 캐릭터가 된 우리 — 2026.11.08 (일) · 강경 근대마을'},
+    {k:'PART 6 · 에필로그', t:'숫자로 돌아본 6년'},
+    {k:'PART 6 · 에필로그', t:'닫는 글'},
+    {k:'PART 6 · 손글씨 메모', t:'To. 우리에게'},
+    {k:'PART 6 · 에필로그', t:'함께 읽은 책 — 책 표지 모음'},
+    {k:'PART 6 · 에필로그', t:'다음 챕터를 위하여'},
+    {k:'PART 6 · 에필로그', t:'판권지'},
+    {k:'표지', t:'뒷표지'}
+  ];
+  META.forEach(function(m, i){ m.p = i; });
+
+  /* 목차 — 인쇄본 4쪽 목차와 v16 쪽 구성 (한 상 삭제로 52p 이후 −1) */
+  var TOC = [
+    { part:'PART 1', name:'표지와 프롤로그', rng:'1–6쪽', items:[
+      {p:0, no:'00', t:'앞표지', s:'책으로 만나, 사람으로 남다'},
+      {p:1, no:'01', t:'속표지', s:'소확행 독서모임 · 2021–2026'},
+      {p:2, no:'02', t:'여는 글', s:'같은 책을 덮고, 각자의 이야기로 열었던 시간들'},
+      {p:3, no:'03', t:'프롤로그', s:'이 책은 우리가 함께 지나온 6년의 작은 기록입니다'},
+      {p:4, no:'04', t:'목차', s:'Contents'},
+      {p:5, no:'05–06', t:'2019–2026 타임라인', s:'사진으로 남은 계절의 자리들'}
+    ]},
+    { part:'PART 2', name:'연도별 독서모임 기록', rng:'7–35쪽', items:[
+      {p:7, no:'07–09', t:'2021 · 도서관 서가, 해가마을', s:'처음 쌓이기 시작한 여름의 기록', kids:[
+        {p:7, no:'07', t:'2021 — 처음 쌓이기 시작한 여름의 기록'},
+        {p:8, no:'08', t:'2021.07.16 (금) · 북적북적 북카페'},
+        {p:9, no:'09', t:'2021.08.14 (토) · 해가마을'}
+      ]},
+      {p:10, no:'10–11', t:'2022 · 서천 꽃메4281, 부여 수북로 1945', s:'서천 꽃메4281, 그리고 수북로 1945', kids:[
+        {p:10, no:'10', t:'2022 — 서천 꽃메4281, 그리고 수북로 1945'},
+        {p:11, no:'11', t:'2022.07.17 서천 꽃메4281 · 2022.09.25 부여 수북로 1945'}
+      ]},
+      {p:12, no:'12–19', t:'2023 · 군산 음미당, 송도, 장항, 선도리, 양림동', s:'함께 걷고, 타고, 웃었던 계절', kids:[
+        {p:12, no:'12', t:'2023 — 함께 걷고, 타고, 웃었던 계절'},
+        {p:13, no:'13', t:'2023.01.08 (일) · 군산 브런치카페 음미당 — 벽난로 앞의 겨울 모임'},
+        {p:14, no:'14', t:'2023.01.08 (일) · 군산 브런치카페 음미당 — 같은 테이블, 각자의 표정'},
+        {p:15, no:'15', t:'2023.03.13 (월) · 인천 송도 센트럴파크'},
+        {p:16, no:'16', t:'2023.03.13 (월) · 인천 송도 — 한옥에서 노을까지'},
+        {p:17, no:'17', t:'2023.04.15 (토) · 장항송림산림욕장'},
+        {p:18, no:'18', t:'2023.10.06 (금) · 서천 선도리'},
+        {p:19, no:'19', t:'2023.12.02 (토) · 광주 양림동'}
+      ]},
+      {p:20, no:'20–26', t:'2024 · 북적북적 북카페, 미옥서점, 마암길 희스밀', s:'책상 위 계절, 서점과 눈송이 사이', kids:[
+        {p:20, no:'20', t:'2024 — 책상 위 계절, 서점과 눈송이 사이'},
+        {p:21, no:'21', t:'2024.06.08 (토) · 서천 한산 북적북적 북카페 ①'},
+        {p:22, no:'22', t:'2024.06.08 (토) · 서천 한산 북적북적 북카페 ②'},
+        {p:23, no:'23', t:'2024.10.13 (일) · 보령조개구이 · 미옥서점 ①'},
+        {p:24, no:'24', t:'2024.10.13 (일) · 보령조개구이 · 미옥서점 ②'},
+        {p:25, no:'25', t:'2024.12.21 (토) · 공주 마암길 희스밀 ①'},
+        {p:26, no:'26', t:'2024.12.21 (토) · 공주 마암길 희스밀 ②'}
+      ]},
+      {p:27, no:'27–28', t:'2025 · 대전', s:'초록의 길 위, 네 컷으로 남긴 웃음', kids:[
+        {p:27, no:'27', t:'2025 — 초록의 길 위, 네 컷으로 남긴 웃음'},
+        {p:28, no:'28', t:'2025.03.08 (토) · 대전'}
+      ]},
+      {p:29, no:'29–35', t:'2026 · 예산, 공주, 온라인, 사런책방, 강경, 다락', s:'수선화와 초여름, 그리고 연말의 책', kids:[
+        {p:29, no:'29', t:'2026 — 수선화와 초여름, 그리고 연말의 책'},
+        {p:30, no:'30', t:'2026.04.04 (토) · 예산 추사고택 · 예당호'},
+        {p:31, no:'31', t:'2026.06.06 (토) · 공주 원도심'},
+        {p:32, no:'32', t:'2026.07.25 (토) · 온라인 · Zoom'},
+        {p:33, no:'33', t:'2026.08.22 (토) · 서천 사런책방'},
+        {p:34, no:'34', t:'2026.11.08 (일) · 강경 근대마을'},
+        {p:35, no:'35', t:'2026.12.18 (금) · 서천 브런치 카페 다락'}
+      ]}
+    ]},
+    { part:'PART 3', name:'함께 읽었던 책', rng:'36–48쪽', items:[
+      {p:36, no:'36', t:'함께 읽었던 책', s:'책장을 넘길 때마다, 그날의 계절이 함께 열립니다'},
+      {p:37, no:'37', t:'2021–2023 연도별 도서 목록', s:'함께 읽고, 함께 나눈 책과 작품들'},
+      {p:38, no:'38', t:'2024–2026 연도별 도서 목록', s:'독파 챌린지에서 노벨문학상까지, 그리고 연말의 책'},
+      {p:39, no:'39', t:'함께 나눈 문장들 · 01', s:'샤이 · 추사 김정희 · 급류'},
+      {p:40, no:'40', t:'함께 나눈 문장들 · 02', s:'시간의 감촉'},
+      {p:41, no:'41', t:'함께 나눈 문장들 · 03', s:'결혼·여름 · 트렌드 코리아 2027'},
+      {p:42, no:'42', t:'우리의 서가 — 오프닝', s:'“책으로 만나, 사람으로 남다”'},
+      {p:43, no:'43', t:'01 곽순희 · 회장', s:'《리스본행 야간열차》 파스칼 메르시어'},
+      {p:44, no:'44', t:'02 권기자', s:'《나는 왜 너가 아니고 나인가》 류시화 엮음'},
+      {p:45, no:'45', t:'03 김효영', s:'《날씨가 좋으면 찾아가겠어요》 이도우'},
+      {p:46, no:'46', t:'04 오은희', s:'《나는 나로 살기로 했다》 김수현'},
+      {p:47, no:'47', t:'05 엄선영 · 총무', s:'《나를 돌보지 않는 나에게》 정여울'},
+      {p:48, no:'48', t:'06 조민경', s:'《나나 올리브에게》 루리'}
+    ]},
+    { part:'PART 4', name:'특별한 모임과 추억', rng:'49–55쪽', items:[
+      {p:49, no:'49', t:'특별한 모임과 추억', s:'책 밖으로 걸어 나온 날들'},
+      {p:50, no:'50', t:'빛과 전시의 기록', s:'2023.12.02 (토) · 광주 양림동'},
+      {p:51, no:'51', t:'눈 내리던 하루', s:'2024.12.21 (토) · 공주 마암길 희스밀'},
+      {p:52, no:'52', t:'네 컷의 기록', s:'포토부스 모음'},
+      {p:53, no:'53', t:'사계절의 풍경', s:'꽃과 물과 노을'},
+      {p:54, no:'54', t:'전시와 골목', s:'강경 근대마을 · 공주 원도심'},
+      {p:55, no:'55', t:'장소와 소품의 작은 조각들', s:''}
+    ]},
+    { part:'PART 5', name:'회원들의 자연스러운 모습', rng:'56–65쪽', items:[
+      {p:56, no:'56', t:'회원들의 자연스러운 모습', s:'카메라를 의식하지 않은 순간들이 제일 오래 남습니다'},
+      {p:57, no:'57', t:'이야기가 흐르던 자리', s:'테이블 대화'},
+      {p:58, no:'58', t:'나란히 걷던 뒷모습들', s:''},
+      {p:59, no:'59', t:'책을 펼친 순간들', s:''},
+      {p:60, no:'60', t:'계절 속 개인 스냅 ①', s:''},
+      {p:61, no:'61', t:'계절 속 개인 스냅 ②', s:''},
+      {p:62, no:'62', t:'계절 속 개인 스냅 ③', s:''},
+      {p:63, no:'63', t:'계절 속 개인 스냅 ④', s:''},
+      {p:64, no:'64', t:'웃음 터진 클로즈업 & 손하트', s:''},
+      {p:65, no:'65', t:'AI 캐릭터가 된 우리', s:'2026.11.08 (일) · 강경 근대마을'}
+    ]},
+    { part:'PART 6', name:'에필로그 및 함께 읽은 책', rng:'66–72쪽', items:[
+      {p:66, no:'66', t:'숫자로 돌아본 6년', s:'2021–2026 · 여섯 해의 기록'},
+      {p:67, no:'67', t:'닫는 글', s:'에필로그 · 2027년에도, 또 다음 해에도 —'},
+      {p:68, no:'68', t:'To. 우리에게', s:'손글씨 메모'},
+      {p:69, no:'69', t:'함께 읽은 책', s:'책 표지 모음 · 2021–2026'},
+      {p:70, no:'70', t:'다음 챕터를 위하여', s:'EPILOGUE · 2027'},
+      {p:71, no:'71', t:'판권지', s:'책으로 만나, 사람으로 남다 · 소확행 독서모임 6년의 기록'},
+      {p:72, no:'72', t:'뒷표지', s:''}
+    ]}
+  ];
+
+  var CHEV_SVG = '<svg class="ti-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+
+  function $(id){ return document.getElementById(id); }
+
+  /* ---------- 저장소 (탭·쪽·펼침은 이 기기 세션에만) ---------- */
+  var sstore = {
+    get: function(k){ try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    set: function(k, v){ try { sessionStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  function pageLabel(i){ return i === 0 ? '앞표지' : i === 1 ? '속표지' : i === 72 ? '뒷표지' : String(i); }
+
+  /* ---------- 보기 전환 (전체 ↔ 목차) — 하단 한 줄 바의 두 버튼 ---------- */
+  var VIEW_IDS = ['book', 'toc'];
+  var VIEW_BTNS = Array.prototype.slice.call(document.querySelectorAll('[data-view]'));
+  var PANELS = Array.prototype.slice.call(document.querySelectorAll('.panel'));
+  var currentTab = 'book';
+
+  function setTab(id, noScroll){
+    if (VIEW_IDS.indexOf(id) < 0) id = 'book';
+    currentTab = id;
+    VIEW_BTNS.forEach(function(t){
+      t.setAttribute('aria-pressed', t.getAttribute('data-view') === id ? 'true' : 'false');
+    });
+    PANELS.forEach(function(p){ p.classList.toggle('on', p.id === 'panel-' + id); });
+    sstore.set('bookclub.tab', id);
+    if (id === 'book') render();
+    if (!noScroll) { try { window.scrollTo(0, 0); } catch (e) {} }
+  }
+
+  VIEW_BTNS.forEach(function(t){
+    t.addEventListener('click', function(){
+      setTab(t.getAttribute('data-view'));
+    });
+  });
+
+  /* ---------- 목차·탐색 ---------- */
+  function renderTOC(){
+    var html = '';
+    TOC.forEach(function(g){
+      html += '<section class="toc-group">';
+      html += '<header class="toc-ghead"><span class="part">' + g.part + '</span><h2>' + g.name + '</h2><span class="rng">' + g.rng + '</span></header>';
+      html += '<ul class="toc-list">';
+      g.items.forEach(function(it){
+        html += '<li>';
+        html += '<button type="button" class="toc-item" data-goto="' + it.p + '">' +
+                '<img src="' + PAGES[it.p] + '" alt="" loading="lazy" decoding="async">' +
+                '<span class="ti-no">' + it.no + '</span>' +
+                '<span class="ti-body"><b>' + it.t + '</b>' + (it.s ? '<small>' + it.s + '</small>' : '') + '</span>' +
+                CHEV_SVG +
+                '</button>';
+        if (it.kids) {
+          html += '<ul class="sub-list">';
+          it.kids.forEach(function(k){
+            html += '<li><button type="button" class="sub-item" data-goto="' + k.p + '">' +
+                    '<span class="s-dot" aria-hidden="true"></span>' +
+                    '<span class="s-no">' + k.no + '</span>' +
+                    '<span class="s-t">' + k.t + '</span>' +
+                    '</button></li>';
+          });
+          html += '</ul>';
+        }
+        html += '</li>';
+      });
+      html += '</ul></section>';
+    });
+    $('tocGroups').innerHTML = html;
+  }
+
+  /* ---------- 전체 책 보기 ---------- */
+  var wideMq = window.matchMedia('(min-width: 760px)');
+  var reduceMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var bookEl = $('book'), baseEl = $('base'), leafA = $('leafA'), leafB = $('leafB');
+  var imgA = $('imgA'), imgB = $('imgB');
+  var stage = $('stage');
+  var pillNo = $('pillNo'), pillTitle = $('pillTitle'), pagePill = $('pagePill');
+  var jump = $('jump');
+  var btnPrev = $('btnPrev'), btnNext = $('btnNext');
+  var btnPrev2 = $('btnPrev2'), btnNext2 = $('btnNext2');
+  var btnSpread = $('btnSpread'), btnZoom = $('btnZoom'), btnImmersive = $('btnImmersive');
+  var immExit = $('immExit'), immPill = $('immPill');
+  var flipEl = $('flip'), imgFlipF = $('imgFlipF'), imgFlipB = $('imgFlipB');
+  var shadeF = $('shadeF'), shadeB = $('shadeB'), castEl = $('cast');
+
+  var cur = 0;
+  var spread = false;
+  var animT = null, preT = null, slideT = null;
+  var preloaded = {};
+
+  function pairOf(i){
+    if (!spread) return [i];
+    var left = i - (i % 2);
+    return [left, Math.min(left + 1, TOTAL - 1)];
+  }
+
+  function pageTitle(i){ return i === 0 ? '책으로 만나, 사람으로 남다' : META[i].t; }
+
+  function pageAlt(i){
+    return pageLabel(i) + ' — ' + META[i].t;
+  }
+
+  function setImg(el, i){
+    var s = PAGES[i];
+    if (el.getAttribute('src') !== s) el.src = s;
+    el.alt = pageAlt(i);
+  }
+
+  /* 바닥 쪽(넘기는 동안에는 넘어갈 쪽이 드러난다) */
+  function renderBaseWith(a, b){
+    setImg(imgA, a);
+    if (b !== null && b !== undefined) {
+      leafB.hidden = false;
+      setImg(imgB, b);
+    } else {
+      leafB.hidden = true;
+    }
+  }
+  function renderBase(){
+    var p = pairOf(cur);
+    renderBaseWith(p[0], spread ? p[1] : null);
+  }
+
+  function renderHUD(){
+    var p = pairOf(cur);
+    var num, title;
+    if (spread) {
+      num = pageLabel(p[0]) + '–' + pageLabel(p[1]);
+      title = pageTitle(p[0]) + '  ·  ' + pageTitle(p[1]);
+    } else {
+      num = pageLabel(cur);
+      title = pageTitle(cur);
+    }
+    pillNo.textContent = num;
+    pillTitle.textContent = title;
+    pagePill.title = num + ' / 73 · ' + title;
+    jump.value = String(cur);
+    jump.style.setProperty('--pct', (cur / (TOTAL - 1) * 100).toFixed(2) + '%');
+    jump.setAttribute('aria-valuetext', pageLabel(cur) + '쪽 · ' + META[cur].t);
+    immPill.textContent = spread ? (pageLabel(p[0]) + '–' + pageLabel(p[1]) + ' / 73') : (pageLabel(cur) + ' / 73');
+
+    var left = p[0];
+    var atStart = left <= 0;
+    var atEnd = spread ? (left + 2 > TOTAL - 1) : (cur >= TOTAL - 1);
+    btnPrev.disabled = atStart; btnPrev2.disabled = atStart;
+    btnNext.disabled = atEnd; btnNext2.disabled = atEnd;
+  }
+
+  function render(){
+    bookEl.classList.toggle('spread', spread);
+    bookEl.classList.toggle('single', !spread);
+    renderBase();
+    renderHUD();
+  }
+
+  /* 먼 쪽으로 건너뛸 때의 잔잔한 페이드 */
+  function animate(dir){
+    if (reduceMq.matches) return;
+    baseEl.classList.remove('flip-next', 'flip-prev');
+    void baseEl.offsetWidth;
+    baseEl.classList.add(dir > 0 ? 'flip-next' : 'flip-prev');
+    clearTimeout(animT);
+    animT = setTimeout(function(){ baseEl.classList.remove('flip-next', 'flip-prev'); }, 340);
+  }
+
+  function preload(i){
+    if (i < 0 || i >= TOTAL) return;
+    if (preloaded[i]) return;
+    preloaded[i] = 1;
+    var im = new Image();
+    im.src = PAGES[i];
+  }
+
+  function schedulePreload(){
+    clearTimeout(preT);
+    preT = setTimeout(function(){
+      if (spread) {
+        var left = cur - (cur % 2);
+        preload(left - 2); preload(left - 1); preload(left + 2); preload(left + 3);
+      } else {
+        preload(cur + 1); preload(cur - 1);
+      }
+    }, 200);
+  }
+
+  function saveState(){ sstore.set('bookclub.page', String(cur)); }
+
+  function goTo(i, opts){
+    opts = opts || {};
+    if (flipState) settleFlipNow();
+    i = Math.max(0, Math.min(TOTAL - 1, i));
+    if (spread) i = i - (i % 2);
+    var moved = i !== cur;
+    var dir = i > cur ? 1 : -1;
+    cur = i;
+    render();
+    if (moved && !opts.silent) animate(dir);
+    saveState();
+    schedulePreload();
+  }
+
+  function openPage(i){
+    if (currentTab !== 'book') setTab('book');
+    goTo(i);
+  }
+
+  /* ================= 책장 넘김 엔진 ================= */
+  var flipState = null;      /* {dir, target, mode:'drag'|'auto', theta, complete} */
+  var geo = { W: 1, H: 1, hinge: 0, baseW: 1, castW: 80 };
+  var flipRaf = 0;
+
+  /* 종이가 자연스럽게 휘어지듯 끝나는 이징 — cubic-bezier(0.22, 0.9, 0.3, 1) */
+  function makeBezier(x1, y1, x2, y2){
+    function A(a1, a2){ return 1 - 3 * a2 + 3 * a1; }
+    function B(a1, a2){ return 3 * a2 - 6 * a1; }
+    function C(a1){ return 3 * a1; }
+    function calc(t, a1, a2){ return ((A(a1, a2) * t + B(a1, a2)) * t + C(a1)) * t; }
+    function slope(t, a1, a2){ return 3 * A(a1, a2) * t * t + 2 * B(a1, a2) * t + C(a1); }
+    return function(x){
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      var t = x;
+      for (var i = 0; i < 6; i++) {
+        var cx = calc(t, x1, x2) - x;
+        var d = slope(t, x1, x2);
+        if (Math.abs(cx) < 0.0005 || Math.abs(d) < 0.00005) break;
+        t -= cx / d;
+        if (t < 0) t = 0; else if (t > 1) t = 1;
+      }
+      return calc(t, y1, y2);
+    };
+  }
+  var EASE_TURN = makeBezier(0.22, 0.9, 0.3, 1);     /* 넘어갈 때 — 급가속 없이 사락~ */
+  var EASE_BACK = makeBezier(0.25, 0.75, 0.3, 1);    /* 제자리로 돌아갈 때 — 튀지 않게 */
+  var FLIP_MS = 400;                                  /* 한 장 넘김 길이 (380~420ms) */
+
+  function measureGeo(){
+    var br = baseEl.getBoundingClientRect();
+    var r = (spread ? leafB : leafA).getBoundingClientRect();
+    geo.W = r.width || 1;
+    geo.H = r.height || 1;
+    geo.hinge = r.left - br.left;
+    geo.l = r.left - br.left;
+    geo.t = r.top - br.top;
+    geo.baseW = br.width || 1;
+    geo.castW = Math.max(64, geo.W * 0.28);
+  }
+
+  function deg(rad){ return rad * 180 / Math.PI; }
+
+  /* 손가락이 움직인 거리(px) → 회전각. 종이의 바깥 모서리가 손가락을 따라오도록 아크코사인으로 푼다. */
+  function angleForDrag(dir, dist){
+    var W = geo.W, c;
+    if (!spread) {
+      if (dir > 0) c = 1 - dist / W;          /* 앞으로: 0° → -90° */
+      else c = dist / W;                       /* 뒤로: -90° → 0° */
+    } else {
+      if (dir > 0) c = 1 - (dist * 1.2) / W;  /* 두 쪽 앞으로: 0° → -180° (조금 완만하게) */
+      else c = -1 + (dist * 1.2) / W;          /* 두 쪽 뒤로: -180° → 0° */
+    }
+    c = Math.max(-1, Math.min(1, c));
+    return -deg(Math.acos(c));
+  }
+
+  /* 지금 각도에 맞춰 종이·접힘 그림자·바닥 그림자를 그린다 (transform/opacity만 바뀐다) */
+  function paintFlip(theta){
+    var rad = theta * Math.PI / 180;
+    var a = Math.abs(rad);
+    var sh = Math.sin(a);
+    /* 종이가 바깥으로 살짝 휘어지는 느낌: 중간에서 아주 옅게 눕는다 */
+    flipEl.style.transform = 'rotateY(' + theta.toFixed(2) + 'deg)';
+    shadeF.style.opacity = (sh * 0.92).toFixed(3);
+    shadeB.style.opacity = (sh * 0.92).toFixed(3);
+    var cos = Math.cos(rad);
+    var edgeX = geo.hinge + geo.W * cos;      /* 종이 바깥 모서리의 x */
+    var cw = geo.castW;
+    if (cos >= 0) {
+      castEl.classList.remove('l');
+      castEl.style.transform = 'translateX(' + Math.max(0, Math.min(geo.baseW - cw, edgeX)).toFixed(1) + 'px)';
+    } else {
+      castEl.classList.add('l');
+      castEl.style.transform = 'translateX(' + Math.max(0, Math.min(geo.baseW - cw, edgeX - cw)).toFixed(1) + 'px)';
+    }
+    castEl.style.opacity = (sh * 0.72).toFixed(3);
+  }
+
+  function resetFlipVisual(){
+    flipEl.style.transform = 'rotateY(0deg)';
+    shadeF.style.opacity = '0';
+    shadeB.style.opacity = '0';
+    castEl.style.opacity = '0';
+    flipEl.classList.remove('on');
+  }
+
+  /* 넘김 시작: 지금 쪽(dir=±1)과 넘어갈 쪽을 준비한다. 첫/마지막 쪽이면 false */
+  function beginFlip(dir){
+    if (flipState) return false;
+    var size = spread ? 2 : 1;
+    var curLeft = spread ? cur - (cur % 2) : cur;
+    var target = curLeft + dir * size;
+    if (target < 0 || target > TOTAL - 1) return false;
+    measureGeo();
+    clearTimeout(animT);
+    baseEl.classList.remove('flip-next', 'flip-prev');
+    baseEl.style.transform = '';
+
+    var theta0;
+    if (!spread) {
+      if (dir > 0) { imgFlipF.src = PAGES[cur]; imgFlipB.hidden = true; imgFlipB.removeAttribute('src'); theta0 = 0; renderBaseWith(cur + 1, null); }
+      else { imgFlipF.src = PAGES[cur - 1]; imgFlipB.hidden = true; imgFlipB.removeAttribute('src'); theta0 = -90; renderBaseWith(cur, null); }
+    } else {
+      if (dir > 0) { imgFlipF.src = PAGES[cur + 1]; imgFlipB.src = PAGES[cur + 2]; imgFlipB.hidden = false; theta0 = 0; renderBaseWith(cur, cur + 3); }
+      else { imgFlipF.src = PAGES[cur - 1]; imgFlipB.src = PAGES[cur]; imgFlipB.hidden = false; theta0 = -180; renderBaseWith(cur - 2, cur + 1); }
+    }
+    imgFlipF.alt = '';
+
+    /* 넘길 종이를 이번 쪽(한 쪽이면 그 쪽, 두 쪽이면 오른쪽 쪽) 위치에 딱 맞춘다 */
+    flipEl.style.left = geo.l + 'px';
+    flipEl.style.top = geo.t + 'px';
+    flipEl.style.width = geo.W + 'px';
+    flipEl.style.height = geo.H + 'px';
+    castEl.style.width = geo.castW + 'px';
+    bookEl.style.perspectiveOrigin = ((geo.hinge / geo.baseW) * 100).toFixed(2) + '% 50%';
+
+    flipState = { dir: dir, target: target, mode: 'drag', theta: theta0, complete: false };
+    flipEl.classList.add('on');
+    paintFlip(theta0);
+    return true;
+  }
+
+  /* 끝까지(complete) 또는 제자리로 되돌리는 애니메이션 — rAF가 회전각과 그림자를 같은 곡선으로 그린다 */
+  function animateFlipTo(thetaEnd, dur, complete){
+    var fs = flipState;
+    if (!fs) return;
+    fs.mode = 'auto';
+    fs.complete = !!complete;
+    cancelAnimationFrame(flipRaf);
+    var theta0 = fs.theta;
+    var ease = complete ? EASE_TURN : EASE_BACK;
+    if (reduceMq.matches) dur = 0;
+    if (dur < 1) { paintFlip(thetaEnd); endFlip(); return; }
+    var t0 = nowMs();
+    function frame(){
+      if (!flipState || flipState !== fs) return;
+      var t = (nowMs() - t0) / dur;
+      if (t > 1) t = 1;
+      var th = theta0 + (thetaEnd - theta0) * ease(t);
+      fs.theta = th;
+      paintFlip(th);
+      if (t < 1) flipRaf = requestAnimationFrame(frame);
+      else endFlip();
+    }
+    flipRaf = requestAnimationFrame(frame);
+  }
+
+  function endFlip(completeOverride){
+    if (!flipState) return;
+    var fs = flipState;
+    cancelAnimationFrame(flipRaf);
+    var complete = (completeOverride === undefined) ? fs.complete : completeOverride;
+    flipState = null;
+    resetFlipVisual();
+    if (complete) {
+      cur = fs.target;
+      if (spread) cur = cur - (cur % 2);
+      render();
+      saveState();
+      schedulePreload();
+    } else {
+      renderBase();
+    }
+  }
+
+  function settleFlipNow(){
+    if (flipState) endFlip();
+  }
+
+  function stepSimple(dir){
+    var size = spread ? 2 : 1;
+    var curLeft = spread ? cur - (cur % 2) : cur;
+    var t = curLeft + dir * size;
+    if (t < 0 || t > TOTAL - 1) return;
+    goTo(t);
+  }
+
+  /* 첫/마지막 쪽에서 더 넘기려 할 때의 작은 튕김 */
+  function bumpBoundary(dir){
+    if (reduceMq.matches) return;
+    baseEl.style.transition = 'transform .14s cubic-bezier(.22,.9,.3,1)';
+    baseEl.style.transform = 'translateX(' + (dir > 0 ? -9 : 9) + 'px)';
+    setTimeout(function(){
+      baseEl.style.transition = 'transform .36s cubic-bezier(.22,.9,.3,1)';
+      baseEl.style.transform = '';
+    }, 100);
+    setTimeout(function(){ baseEl.style.transition = ''; }, 520);
+  }
+
+  /* 버튼·키보드·탭 영역에서 부르는 넘김 (책장 넘김 애니메이션) */
+  function autoFlip(dir){
+    if (flipState) settleFlipNow();
+    if (reduceMq.matches) { stepSimple(dir); return; }
+    if (!beginFlip(dir)) { bumpBoundary(dir); return; }
+    var end = spread ? (dir > 0 ? -180 : 0) : (dir > 0 ? -90 : 0);
+    animateFlipTo(end, FLIP_MS, true);
+  }
+
+  function step(delta){
+    autoFlip(delta > 0 ? 1 : -1);
+  }
+
+  /* 위임: data-goto 를 누르면 그 쪽으로 */
+  document.addEventListener('click', function(e){
+    var t = e.target && e.target.closest ? e.target.closest('[data-goto]') : null;
+    if (!t) return;
+    var p = parseInt(t.getAttribute('data-goto'), 10);
+    if (!isNaN(p)) openPage(p);
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var t = e.target;
+    if (t && t.getAttribute && t.getAttribute('role') === 'button' && t.hasAttribute('data-goto')) {
+      e.preventDefault();
+      var p = parseInt(t.getAttribute('data-goto'), 10);
+      if (!isNaN(p)) openPage(p);
+    }
+  });
+
+  btnPrev.addEventListener('click', function(e){ e.stopPropagation(); step(-1); });
+  btnNext.addEventListener('click', function(e){ e.stopPropagation(); step(1); });
+  btnPrev2.addEventListener('click', function(){ if (currentTab !== 'book') setTab('book'); step(-1); });
+  btnNext2.addEventListener('click', function(){ if (currentTab !== 'book') setTab('book'); step(1); });
+
+  jump.addEventListener('input', function(){
+    var v = parseInt(jump.value, 10) || 0;
+    if (currentTab !== 'book') setTab('book');
+    jump.value = String(v);
+    jump.style.setProperty('--pct', (v / (TOTAL - 1) * 100).toFixed(2) + '%');
+    clearTimeout(slideT);
+    slideT = setTimeout(function(){ goTo(v, {silent:true}); }, 90);
+  });
+  jump.addEventListener('change', function(){
+    clearTimeout(slideT);
+    var v = parseInt(jump.value, 10) || 0;
+    if (currentTab !== 'book') setTab('book');
+    goTo(v);
+  });
+
+  /* ---------- 손가락 따라오는 책장 넘김 (Pointer Events) ---------- */
+  var drag = null;
+  var lastDragEnd = -99999;
+  var SWIPE_EDGE = 24;       /* 화면 가장자리(피클 앱 사이드 메뉴·뒤로가기 제스처)에서 시작한 스와이프는 양보 */
+  var TURN_RATIO = 0.18;     /* 폭의 18% 이상 넘기면 넘김 */
+  var FLICK_V = 0.45;        /* px/ms — 빠른 플릭 */
+
+  function nowMs(){ return (window.performance && performance.now) ? performance.now() : Date.now(); }
+
+  function velocityOf(samples){
+    if (!samples || samples.length < 2) return 0;
+    var last = samples[samples.length - 1];
+    var first = samples[0];
+    for (var i = samples.length - 2; i >= 0; i--) {
+      if (last[1] - samples[i][1] > 120) break;
+      first = samples[i];
+    }
+    var dt = last[1] - first[1];
+    if (dt <= 0) return 0;
+    return (last[0] - first[0]) / dt;
+  }
+
+  function onStageDown(e){
+    if (zoomOpen || currentTab !== 'book') return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target && e.target.closest && e.target.closest('.arrow')) return;
+    if (drag) {                                  /* 두 번째 손가락: 드래그는 접는다 */
+      if (drag.engaged && !drag.boundary && flipState) endFlip(false);
+      drag = null;
+      return;
+    }
+    drag = {
+      id: e.pointerId,
+      x0: e.clientX, y0: e.clientY,
+      t0: nowMs(),
+      edge: (e.clientX < SWIPE_EDGE || e.clientX > window.innerWidth - SWIPE_EDGE),
+      engaged: false, boundary: false, abandoned: false, dir: 0,
+      samples: [[e.clientX, nowMs()]]
+    };
+  }
+
+  function onStageMove(e){
+    if (!drag || e.pointerId !== drag.id) return;
+    var dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
+    var t = nowMs();
+    drag.samples.push([e.clientX, t]);
+    if (drag.samples.length > 8) drag.samples.shift();
+
+    if (!drag.engaged) {
+      if (drag.abandoned) return;
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (drag.edge) {                           /* 가장자리에서 시작: 피클 앱에 양보 */
+        if (Math.abs(dx) > Math.abs(dy)) drag.abandoned = true;
+        return;
+      }
+      if (Math.abs(dy) > Math.abs(dx) * 1.1) { drag.abandoned = true; return; }  /* 세로 스크롤에 양보 */
+      var dir = dx < 0 ? 1 : -1;
+      drag.dir = dir;
+      drag.engaged = true;
+      if (!beginFlip(dir)) {
+        drag.boundary = true;                    /* 첫/마지막 쪽: 튕기기만 */
+      } else {
+        try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    }
+    if (drag.abandoned) return;
+    if (drag.boundary) {
+      var shift = Math.max(-14, Math.min(14, dx * 0.07));
+      baseEl.style.transition = 'none';
+      baseEl.style.transform = 'translateX(' + shift.toFixed(1) + 'px)';
+      return;
+    }
+    if (flipState && flipState.mode === 'drag') {
+      var dist = Math.abs(dx);
+      var theta = angleForDrag(drag.dir, dist);
+      flipState.theta = theta;
+      flipState.dist = dist;
+      paintFlip(theta);
+    }
+  }
+
+  function finishDrag(complete){
+    var d = drag;
+    drag = null;
+    if (!d || !d.engaged) return;
+    lastDragEnd = nowMs();
+    if (d.boundary) {
+      baseEl.style.transition = 'transform .3s cubic-bezier(.22,.61,.36,1)';
+      baseEl.style.transform = '';
+      setTimeout(function(){ baseEl.style.transition = ''; }, 340);
+      return;
+    }
+    if (!flipState) return;
+    var fs = flipState;
+    if (complete) {
+      var end = fs.dir > 0 ? (spread ? -180 : -90) : 0;
+      animateFlipTo(end, 280, true);
+    } else {
+      var rest = fs.dir > 0 ? 0 : (spread ? -180 : -90);
+      animateFlipTo(rest, 330, false);
+    }
+  }
+
+  function onStageUp(e){
+    if (!drag || e.pointerId !== drag.id) return;
+    if (!drag.engaged) { drag = null; return; }   /* 탭 → click이 처리 */
+    var d = drag;
+    var dx = e.clientX - d.x0;
+    var dist = Math.abs(dx);
+    var v = velocityOf(d.samples);
+    var quick = (nowMs() - d.t0) < 280 && dist > 28;
+    var complete;
+    if (d.dir > 0) complete = dist >= geo.W * TURN_RATIO || v < -FLICK_V || (quick && dx < 0);
+    else complete = dist >= geo.W * TURN_RATIO || v > FLICK_V || (quick && dx > 0);
+    if ((d.dir > 0 && dx > 0) || (d.dir < 0 && dx < 0)) complete = false;   /* 도중에 반대로 돌아섰으면 취소 */
+    finishDrag(complete);
+  }
+
+  function onStageCancel(e){
+    if (!drag || e.pointerId !== drag.id) return;
+    if (drag.engaged && !drag.boundary && flipState) finishDrag(false);
+    else drag = null;
+  }
+
+  stage.addEventListener('pointerdown', onStageDown);
+  stage.addEventListener('pointermove', onStageMove);
+  stage.addEventListener('pointerup', onStageUp);
+  stage.addEventListener('pointercancel', onStageCancel);
+  stage.addEventListener('dragstart', function(e){ e.preventDefault(); });
+  /* 포인터 캡처가 풀린 경우를 대비한 안전망 */
+  window.addEventListener('pointerup', function(e){ if (drag && drag.id === e.pointerId && drag.engaged) onStageUp(e); });
+  window.addEventListener('pointercancel', onStageCancel);
+
+  /* 탭 영역 — 책의 왼쪽 25%: 이전 쪽 / 오른쪽 25%: 다음 쪽 / 가운데 50%: 크게 보기 */
+  function pageRect(){
+    var r = leafA.getBoundingClientRect();
+    if (spread && !leafB.hidden) {
+      var r2 = leafB.getBoundingClientRect();
+      var l = Math.min(r.left, r2.left), t = Math.min(r.top, r2.top);
+      var rt = Math.max(r.right, r2.right), b = Math.max(r.bottom, r2.bottom);
+      return { left: l, top: t, right: rt, bottom: b, width: rt - l, height: b - t };
+    }
+    return r;
+  }
+
+  stage.addEventListener('click', function(e){
+    if (nowMs() - lastDragEnd < 350) return;
+    if (e.target && e.target.closest && e.target.closest('.arrow')) return;
+    var rect = pageRect();
+    var inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+    if (!inside) { openZoom(); return; }
+    var fx = (e.clientX - rect.left) / rect.width;
+    if (fx < 0.25) step(-1);
+    else if (fx > 0.75) step(1);
+    else openZoom();
+  });
+
+  /* ---------- 몰입 보기 (상단 바 오른쪽 작은 버튼) ---------- */
+  function setImmersive(on){
+    document.body.classList.toggle('immersive', !!on);
+    btnImmersive.setAttribute('aria-pressed', on ? 'true' : 'false');
+    try { window.scrollTo(0, 0); } catch (e) {}
+  }
+  btnImmersive.addEventListener('click', function(e){
+    e.stopPropagation();
+    if (currentTab !== 'book') setTab('book');
+    setImmersive(true);
+  });
+  immExit.addEventListener('click', function(e){ e.stopPropagation(); setImmersive(false); });
+
+  function applySpreadUI(){
+    btnSpread.setAttribute('aria-pressed', spread ? 'true' : 'false');
+    btnSpread.querySelector('.tl').textContent = spread ? '한 쪽 보기' : '두 쪽 펼침';
+    btnSpread.setAttribute('aria-label', spread ? '한 쪽 보기로 전환' : '두 쪽 펼침으로 전환');
+  }
+
+  btnSpread.addEventListener('click', function(){
+    if (!wideMq.matches) return;
+    if (currentTab !== 'book') setTab('book');
+    spread = !spread;
+    sstore.set('bookclub.spread', spread ? '1' : '0');
+    applySpreadUI();
+    goTo(cur);
+  });
+
+  function onWideChange(){
+    if (!wideMq.matches) {
+      if (spread) { spread = false; applySpreadUI(); goTo(cur); }
+    } else if (sstore.get('bookclub.spread') !== '0' && !spread) {
+      spread = true; applySpreadUI(); goTo(cur);
+    }
+  }
+  if (wideMq.addEventListener) wideMq.addEventListener('change', onWideChange);
+  else if (wideMq.addListener) wideMq.addListener(onWideChange);
+
+  /* 키보드 ← → */
+  document.addEventListener('keydown', function(e){
+    if (zoomOpen) { if (e.key === 'Escape') closeZoom(); return; }
+    if (e.key === 'Escape' && document.body.classList.contains('immersive')) { setImmersive(false); return; }
+    if (currentTab !== 'book') return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+  });
+
+  /* ---------- 크게 보기 (확대·핀치·끌기) ---------- */
+  var zoomEl = $('zoom'), zoomView = $('zoomView'), zoomCanvas = $('zoomCanvas');
+  var zImgA = $('zImgA'), zImgB = $('zImgB'), zoomCap = $('zoomCap');
+  var zClose = $('zClose'), zIn = $('zIn'), zOut = $('zOut'), zReset = $('zReset');
+  var zoomOpen = false, lastFocus = null;
+  var zState = { s: 1, tx: 0, ty: 0 };
+  var ptrs = {};
+  var pMode = null;
+  var lastTap = { t: 0, x: 0, y: 0 };
+
+  function applyZoom(){
+    zoomCanvas.style.transform = 'translate(' + zState.tx.toFixed(1) + 'px,' + zState.ty.toFixed(1) + 'px) scale(' + zState.s.toFixed(3) + ')';
+  }
+  function clampPan(){
+    var W = zoomView.clientWidth, H = zoomView.clientHeight;
+    if (zState.s <= 1.001) { zState.s = 1; zState.tx = 0; zState.ty = 0; return; }
+    zState.tx = Math.min(0, Math.max(W - W * zState.s, zState.tx));
+    zState.ty = Math.min(0, Math.max(H - H * zState.s, zState.ty));
+  }
+  function zoomAt(px, py, ns){
+    ns = Math.max(1, Math.min(4, ns));
+    var r = ns / zState.s;
+    zState.tx = px - (px - zState.tx) * r;
+    zState.ty = py - (py - zState.ty) * r;
+    zState.s = ns;
+    clampPan();
+    applyZoom();
+  }
+  function resetZoom(){ zState = { s: 1, tx: 0, ty: 0 }; applyZoom(); }
+
+  function openZoom(){
+    if (zoomOpen) return;
+    if (flipState) settleFlipNow();
+    var p = pairOf(cur);
+    zImgA.src = PAGES[p[0]];
+    zImgA.alt = pageAlt(p[0]);
+    if (p.length === 2) {
+      zImgB.hidden = false;
+      zImgB.src = PAGES[p[1]];
+      zImgB.alt = pageAlt(p[1]);
+      zoomCanvas.classList.add('two');
+      zoomCap.textContent = pageLabel(p[0]) + '–' + pageLabel(p[1]) + '쪽 · ' + META[p[0]].t;
+    } else {
+      zImgB.hidden = true;
+      zoomCanvas.classList.remove('two');
+      zoomCap.textContent = pageLabel(cur) + '쪽 · ' + META[cur].t;
+    }
+    lastFocus = document.activeElement;
+    zoomEl.hidden = false;
+    document.body.classList.add('lock');
+    zoomOpen = true;
+    resetZoom();
+    try { zClose.focus(); } catch (e) {}
+  }
+  function closeZoom(){
+    if (!zoomOpen) return;
+    zoomEl.hidden = true;
+    document.body.classList.remove('lock');
+    zoomOpen = false;
+    ptrs = {}; pMode = null;
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus(); } catch (e) {} }
+  }
+
+  btnZoom.addEventListener('click', function(e){ e.stopPropagation(); if (currentTab !== 'book') setTab('book'); openZoom(); });
+  zClose.addEventListener('click', closeZoom);
+  zIn.addEventListener('click', function(){
+    zoomAt(zoomView.clientWidth / 2, zoomView.clientHeight / 2, zState.s * 1.4);
+  });
+  zOut.addEventListener('click', function(){
+    zoomAt(zoomView.clientWidth / 2, zoomView.clientHeight / 2, zState.s / 1.4);
+  });
+  zReset.addEventListener('click', resetZoom);
+
+  zoomView.addEventListener('wheel', function(e){
+    e.preventDefault();
+    var rect = zoomView.getBoundingClientRect();
+    zoomAt(e.clientX - rect.left, e.clientY - rect.top, zState.s * Math.exp(-e.deltaY * 0.0015));
+  }, { passive: false });
+
+  function ptrList(){
+    var a = [];
+    for (var k in ptrs) if (ptrs.hasOwnProperty(k)) a.push(ptrs[k]);
+    return a;
+  }
+  zoomView.addEventListener('pointerdown', function(e){
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    try { zoomView.setPointerCapture(e.pointerId); } catch (err) {}
+    ptrs[e.pointerId] = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: Date.now(), moved: false };
+    var list = ptrList();
+    if (list.length === 1) {
+      pMode = { mode: 'pan' };
+    } else if (list.length === 2) {
+      pMode = { mode: 'pinch', lastDist: Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1 };
+    }
+  });
+  zoomView.addEventListener('pointermove', function(e){
+    var rec = ptrs[e.pointerId];
+    if (!rec) return;
+    var dx = e.clientX - rec.x, dy = e.clientY - rec.y;
+    rec.x = e.clientX; rec.y = e.clientY;
+    if (Math.abs(e.clientX - rec.sx) + Math.abs(e.clientY - rec.sy) > 6) rec.moved = true;
+    var list = ptrList();
+    if (list.length === 1 && pMode && pMode.mode === 'pan') {
+      if (zState.s > 1.01) {
+        zState.tx += dx; zState.ty += dy;
+        clampPan(); applyZoom();
+      }
+    } else if (list.length === 2 && pMode && pMode.mode === 'pinch') {
+      var d = Math.hypot(list[0].x - list[1].x, list[0].y - list[1].y) || 1;
+      var mx = (list[0].x + list[1].x) / 2, my = (list[0].y + list[1].y) / 2;
+      var rect = zoomView.getBoundingClientRect();
+      var f = d / pMode.lastDist;
+      pMode.lastDist = d;
+      zoomAt(mx - rect.left, my - rect.top, zState.s * f);
+    }
+  });
+  function endPtr(e){
+    var rec = ptrs[e.pointerId];
+    if (!rec) return;
+    delete ptrs[e.pointerId];
+    var list = ptrList();
+    if (list.length === 0) {
+      pMode = null;
+      if (!rec.moved && e.type === 'pointerup') {
+        var now = Date.now();
+        var rect = zoomView.getBoundingClientRect();
+        if (now - lastTap.t < 340 && Math.abs(e.clientX - lastTap.x) < 28 && Math.abs(e.clientY - lastTap.y) < 28) {
+          /* 두 번 탭: 누른 자리를 중심으로 1× ↔ 2× */
+          var px = e.clientX - rect.left, py = e.clientY - rect.top;
+          zoomAt(px, py, zState.s > 1.05 ? 1 : 2);
+          lastTap = { t: 0, x: 0, y: 0 };
+        } else {
+          lastTap = { t: now, x: e.clientX, y: e.clientY };
+        }
+      }
+    } else if (list.length === 1) {
+      pMode = { mode: 'pan' };
+    }
+  }
+  zoomView.addEventListener('pointerup', endPtr);
+  zoomView.addEventListener('pointercancel', endPtr);
+  zoomView.addEventListener('dblclick', function(e){ e.preventDefault(); });
+
+  /* ---------- 처음 열 때 ---------- */
+  renderTOC();
+
+  var savedSpread = sstore.get('bookclub.spread');
+  spread = wideMq.matches ? (savedSpread !== '0') : false;
+  applySpreadUI();
+
+  var savedPage = parseInt(sstore.get('bookclub.page') || '0', 10);
+  cur = isNaN(savedPage) ? 0 : Math.max(0, Math.min(TOTAL - 1, savedPage));
+  if (spread) cur = cur - (cur % 2);
+
+  var savedTab = sstore.get('bookclub.tab');
+  setTab(VIEW_IDS.indexOf(savedTab) >= 0 ? savedTab : 'book', true);
+  render();
+  schedulePreload();
+
+  /* 바깥에서 페이지 값을 바꾸면(미니앱 값 동기화) 다시 그린다 — 이 페이지는 저장값을 쓰지 않는다 */
+})();
+</script>
+</body>
+</html>
