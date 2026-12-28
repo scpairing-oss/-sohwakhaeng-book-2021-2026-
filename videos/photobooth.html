@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F8F5EE">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>포토부스 영상 · 책으로 만나, 사람으로 남다</title>
+<style>
+:root{
+  --ivory:#F8F5EE;
+  --paper:#FCFAF5;
+  --beige:#EFE9DD;
+  --beige-d:#DDD2BE;
+  --sage:#5F6F61;
+  --sage-deep:#4A5D4E;
+  --terra:#A46F55;
+  --terra-deep:#86533A;
+  --ink:#2A2723;
+  --muted:#6A6358;
+  --line:rgba(42,39,35,.10);
+  --font-display:"Hahmlet","Nanum Myeongjo",Georgia,"Times New Roman",serif;
+  --font-read:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--font-read);
+  color:var(--ink);
+  background-color:var(--ivory);
+  background-image:
+    radial-gradient(900px 420px at 106% -8%, rgba(164,111,85,.07), transparent 62%),
+    radial-gradient(900px 460px at -12% 6%, rgba(95,111,97,.07), transparent 60%);
+  background-attachment:fixed;
+  min-height:100vh;
+  min-height:100dvh;
+  line-height:1.5;
+  -webkit-tap-highlight-color:transparent;
+}
+a{color:inherit}
+:focus-visible{outline:2.5px solid var(--terra);outline-offset:2px;border-radius:8px}
+
+.topbar{
+  position:sticky;top:0;z-index:40;
+  padding-top:env(safe-area-inset-top);
+  background:rgba(248,245,238,.96);
+  border-bottom:1px solid var(--line);
+  backdrop-filter:saturate(1.1) blur(8px);
+  -webkit-backdrop-filter:saturate(1.1) blur(8px);
+}
+.topbar-in{
+  height:54px;max-width:860px;margin:0 auto;padding:0 14px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.brand{display:flex;align-items:center;gap:9px;min-width:0;text-decoration:none}
+.brand-mark{flex:none;width:24px;height:24px;color:var(--sage-deep)}
+.brand-text{display:flex;flex-direction:column;min-width:0}
+.brand-text strong{
+  font-family:var(--font-display);font-weight:700;font-size:15px;line-height:1.2;
+  letter-spacing:-.005em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.brand-text span{font-size:11px;color:var(--muted);white-space:nowrap;letter-spacing:.02em}
+.back-top{
+  flex:none;display:inline-flex;align-items:center;gap:4px;
+  min-height:44px;padding:0 6px;text-decoration:none;
+  font-size:14px;color:var(--sage-deep);white-space:nowrap;
+}
+.back-top svg{width:18px;height:18px}
+
+main{max-width:860px;margin:0 auto;padding:22px 16px calc(28px + env(safe-area-inset-bottom))}
+.card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:22px 18px 24px;
+  box-shadow:0 10px 24px rgba(42,39,35,.06);
+}
+.eyebrow{
+  margin:0;font-size:13px;letter-spacing:.08em;color:var(--sage);font-weight:600;
+}
+h1{
+  font-family:var(--font-display);font-weight:700;
+  font-size:clamp(26px,7vw,34px);line-height:1.25;letter-spacing:-.01em;
+  margin:8px 0 4px;
+}
+.meta{margin:0 0 18px;font-size:14px;color:var(--muted)}
+.player{background:#1E1B17;border-radius:10px;overflow:hidden;box-shadow:0 8px 20px rgba(42,39,35,.18)}
+video{display:block;width:100%;height:auto;max-height:76vh;background:#1E1B17}
+.caption{
+  font-family:var(--font-display);font-size:clamp(18px,4.8vw,22px);
+  line-height:1.55;letter-spacing:-.005em;margin:18px 0 0;color:var(--ink);
+}
+.caption::before{
+  content:"";display:block;width:34px;height:3px;border-radius:2px;
+  background:var(--terra);margin-bottom:12px;
+}
+.note{margin:10px 0 0;font-size:13px;color:var(--muted)}
+.fallback{margin:10px 0 0;font-size:13px}
+.fallback a{color:var(--terra-deep);text-underline-offset:3px}
+.actions{margin-top:22px;display:flex;flex-direction:column;gap:10px}
+.btn-back{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:50px;padding:0 18px;border-radius:999px;
+  background:var(--sage-deep);color:#FBF9F4;text-decoration:none;
+  font-size:16px;font-weight:600;letter-spacing:.01em;
+  box-shadow:0 6px 14px rgba(74,93,78,.22);
+}
+.btn-back:active{transform:scale(.985);background:#415345}
+.btn-back svg{width:19px;height:19px}
+.fine{margin:16px 2px 0;font-size:12px;color:var(--muted);letter-spacing:.01em}
+@media (min-width:640px){
+  main{padding-top:30px}
+  .card{padding:28px 26px 30px}
+  .actions{flex-direction:row;justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="../" aria-label="전자책으로 돌아가기">
+      <svg class="brand-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 6.4C10 5 7.3 4.4 4 4.7v13c3.3-.2 6 .3 8 1.7 2-1.4 4.7-1.9 8-1.7v-13c-3.3-.3-6 .3-8 1.7z"/>
+        <path d="M12 6.4v13"/>
+      </svg>
+      <div class="brand-text">
+        <strong>책으로 만나, 사람으로 남다</strong>
+        <span>소확행 독서모임 · 2021–2026</span>
+      </div>
+    </a>
+    <a class="back-top" href="../" aria-label="전자책으로 돌아가기">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      전자책
+    </a>
+  </div>
+</header>
+
+<main>
+  <article class="card">
+    <p class="eyebrow">2025.03.08 (토) · 대전</p>
+    <h1>포토부스 영상</h1>
+    <p class="meta">18초 · 소리 없음 · 사진첩 28쪽</p>
+
+    <div class="player">
+      <video controls playsinline preload="metadata" width="960" height="640" aria-label="2025년 3월 8일 대전 포토부스 영상 (18초)">
+        <source src="photobooth.mp4" type="video/mp4">
+        이 브라우저에서는 영상이 재생되지 않습니다.
+      </video>
+    </div>
+    <p class="fallback"><a href="photobooth.mp4">영상이 안 보이면 여기를 눌러 재생하세요</a></p>
+
+    <p class="caption">징검다리를 건너고, 대나무길을 걷던 봄.<br>그날의 포토부스, 열여덟 초.</p>
+    <p class="note">사진첩 28쪽의 QR을 찍으면 이 영상이 열립니다.</p>
+
+    <div class="actions">
+      <a class="btn-back" href="../">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        전자책으로 돌아가기
+      </a>
+    </div>
+  </article>
+  <p class="fine">소확행 독서모임 기념 사진첩 『책으로 만나, 사람으로 남다』 · 2021–2026</p>
+</main>
+
+</body>
+</html>
