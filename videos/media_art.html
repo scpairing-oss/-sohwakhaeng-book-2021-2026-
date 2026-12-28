@@ -24,6 +24,7 @@
   --font-read:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
 }
 *{box-sizing:border-box}
+[hidden]{display:none !important}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{margin:0;padding:0}
 body{
@@ -151,7 +152,7 @@ video{display:block;width:100%;height:auto;max-height:76vh;background:#1E1B17}
         이 브라우저에서는 영상이 재생되지 않습니다.
       </video>
     </div>
-    <p class="fallback"><a href="media_art.mp4">영상이 안 보이면 여기를 눌러 재생하세요</a></p>
+    <p class="fallback" id="fallback" hidden><a href="media_art.mp4">영상이 안 보이면 여기를 눌러 재생하세요</a></p>
 
     <p class="caption">근대의 골목에서, 빛으로 되살아난 방.</p>
     <p class="note">사진첩 34쪽의 QR을 찍으면 이 영상이 열립니다.</p>
@@ -166,5 +167,14 @@ video{display:block;width:100%;height:auto;max-height:76vh;background:#1E1B17}
   <p class="fine">소확행 독서모임 기념 사진첩 『책으로 만나, 사람으로 남다』 · 2021–2026</p>
 </main>
 
+<script>
+(function(){
+  var v = document.querySelector('video'), f = document.getElementById('fallback');
+  function show(){ if (f) f.hidden = false; }
+  v.addEventListener('error', show);
+  var s = v.querySelector('source');
+  if (s) s.addEventListener('error', show);
+})();
+</script>
 </body>
 </html>
